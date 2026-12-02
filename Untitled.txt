@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tute Delivery විස්තර පද්ධතිය</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    body {
+      font-family: 'Noto Sans Sinhala', sans-serif;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .print-table-box {
+        box-shadow: none !important;
+        border: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-xs">
+          T
+        </div>
+        <div>
+          <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight">Tute Delivery විස්තර පද්ධතිය</h1>
+          <p class="text-xs text-slate-500">නිවසටම Tute එවීම සඳහා සිසුන්ගේ තොරතුරු</p>
+        </div>
+      </div>
+
+      <div>
+        <button id="openLoginBtn" onclick="openLoginModal()"
+          class="text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+          Admin පිවිසුම
+        </button>
+        <button id="logoutBtn" onclick="logoutAdmin()"
+          class="hidden text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition">
+          පිටවන්න
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- STUDENT FORM VIEW (Default Public View) -->
+  <main id="studentView" class="flex-1 max-w-xl w-full mx-auto px-4 py-8 no-print">
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+      <div class="mb-6">
+        <span class="inline-block text-xs font-semibold bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full mb-2">
+          සිසුන් සඳහා තොරතුරු පෝරමය
+        </span>
+        <h2 class="text-xl font-bold text-slate-900">ඔබේ Tute එවීමේ විස්තර ඇතුළත් කරන්න</h2>
+        <p class="text-sm text-slate-500 mt-1">
+          කරුණාකර ඔබේ <strong>නම</strong> සහ <strong>ලිපිනය</strong> අනිවාර්යයෙන්ම <strong class="text-indigo-700">සිංහලෙන්</strong> ටයිප් කරන්න.
+        </p>
+      </div>
+
+      <form id="tuteForm" onsubmit="submitStudentForm(event)" class="space-y-5">
+        <!-- Student Name -->
+        <div>
+          <label for="studentName" class="block text-sm font-semibold text-slate-700 mb-1.5">
+            සම්පූර්ණ නම (සිංහලෙන්) <span class="text-rose-500">*</span>
+          </label>
+          <input type="text" id="studentName" required oninput="checkSinhalaInput(this, 'nameWarn')"
+            placeholder="උදා: කසුන් චාමර රත්නායක"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm" />
+          <p id="nameWarn" class="hidden text-xs text-amber-600 mt-1.5">
+            ⚠️ කරුණාකර ඉංග්‍රීසි අකුරු වෙනුවට නම සිංහල අකුරෙන් ටයිප් කරන්න.
+          </p>
+        </div>
+
+        <!-- Postal Address -->
+        <div>
+          <label for="studentAddress" class="block text-sm font-semibold text-slate-700 mb-1.5">
+            තැපැල් ලිපිනය (සිංහලෙන්) <span class="text-rose-500">*</span>
+          </label>
+          <textarea id="studentAddress" rows="3" required oninput="checkSinhalaInput(this, 'addrWarn')"
+            placeholder="උදා: අංක 24, පන්සල පාර, මහව, කුරුණෑගල."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm"></textarea>
+          <p id="addrWarn" class="hidden text-xs text-amber-600 mt-1.5">
+            ⚠️ කරුණාකර ලිපිනය සිංහල අකුරෙන් පැහැදිලිව ටයිප් කරන්න.
+          </p>
+        </div>
+
+        <!-- Working Phone Number -->
+        <div>
+          <label for="studentPhone" class="block text-sm font-semibold text-slate-700 mb-1.5">
+            වැඩ කරන දුරකථන අංකය <span class="text-rose-500">*</span>
+          </label>
+          <input type="tel" id="studentPhone" required maxlength="10" pattern="07[0-9]{8}"
+            oninput="syncWhatsappIfChecked()" placeholder="07XXXXXXXX"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm" />
+        </div>
+
+        <!-- Same as Phone Checkbox -->
+        <div class="flex items-center gap-2.5 pt-0.5">
+          <input type="checkbox" id="sameWhatsapp" onchange="syncWhatsappIfChecked()"
+            class="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500 cursor-pointer">
+          <label for="sameWhatsapp" class="text-sm text-slate-600 cursor-pointer select-none">
+            ඉහත දුරකථන අංකයම WhatsApp අංකය වේ
+          </label>
+        </div>
+
+        <!-- WhatsApp Number -->
+        <div>
+          <label for="studentWhatsapp" class="block text-sm font-semibold text-slate-700 mb-1.5">
+            WhatsApp අංකය <span class="text-rose-500">*</span>
+          </label>
+          <input type="tel" id="studentWhatsapp" required maxlength="10" pattern="07[0-9]{8}"
+            placeholder="07XXXXXXXX"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm" />
+        </div>
+
+        <button type="submit" id="submitBtn"
+          class="w-full bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold py-3 rounded-xl shadow-sm transition text-sm">
+          තොරතුරු ඇතුළත් කරන්න
+        </button>
+      </form>
+
+      <!-- Success Confirmation -->
+      <div id="successBox" class="hidden text-center py-6 space-y-4">
+        <div class="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-2xl font-bold">
+          ✓
+        </div>
+        <h3 class="text-lg font-bold text-slate-900">ඔබේ තොරතුරු සාර්ථකව ඇතුළත් වුණා!</h3>
+        <p class="text-sm text-slate-600">ඔබේ Tute පාර්සලය පහත ලිපිනයට එවනු ලැබේ.</p>
+        <div id="submittedSummary" class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-left text-xs sm:text-sm space-y-1.5 text-slate-700"></div>
+        <button onclick="resetStudentForm()" class="text-sm font-semibold text-indigo-600 hover:underline pt-1">
+          තවත් සිසුවෙකුගේ විස්තර ඇතුළත් කරන්න
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ADMIN DASHBOARD VIEW (Only shown after successful login) -->
+  <section id="adminView" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 no-print">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <h2 class="text-xl font-bold text-slate-900">සිසුන්ගේ Tute විස්තර වගුව</h2>
+          <span class="inline-flex items-center gap-1.5 text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            Auto-Update Active
+          </span>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">
+          පෙන්වන සිසුන් සංඛ්‍යාව: <strong id="totalCount" class="text-slate-800">0</strong> | සෑම තත්පර 10කට වරක් ස්වයංක්‍රීයව යාවත්කාලීන වේ
+        </p>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button onclick="fetchAdminData()"
+          class="px-3 py-2 text-xs font-semibold rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition">
+          ↻ දැන් Refresh කරන්න
+        </button>
+        <button onclick="exportExcel()"
+          class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 transition">
+          Excel (.xlsx) බාගන්න
+        </button>
+        <button onclick="printTablePDF()"
+          class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 transition">
+          PDF වගුව බාගන්න
+        </button>
+        <button onclick="printCourierLabels()"
+          class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-slate-800 text-white hover:bg-slate-900 transition">
+          Courier ලේබල් (PDF)
+        </button>
+      </div>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="mb-4 no-print">
+      <input type="text" id="searchInput" oninput="renderTable()"
+        placeholder="නම, ලිපිනය, දුරකථන අංකය හෝ WhatsApp අංකයෙන් සොයන්න..."
+        class="w-full sm:w-96 px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+    </div>
+
+    <!-- Auto-Updating Data Table -->
+    <div id="tableContainer" class="print-table-box bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+      <div class="p-4 border-b border-slate-200 hidden print-only">
+        <h2 class="text-lg font-bold text-slate-900">Tute Delivery සිසුන්ගේ විස්තර වගුව</h2>
+      </div>
+      <table class="w-full text-left border-collapse text-sm">
+        <thead>
+          <tr class="bg-slate-100 text-slate-700 border-b border-slate-200 text-xs">
+            <th class="py-3.5 px-4 font-semibold">#</th>
+            <th class="py-3.5 px-4 font-semibold">සම්පූර්ණ නම</th>
+            <th class="py-3.5 px-4 font-semibold">ලිපිනය</th>
+            <th class="py-3.5 px-4 font-semibold">දුරකථන අංකය</th>
+            <th class="py-3.5 px-4 font-semibold">WhatsApp අංකය</th>
+            <th class="py-3.5 px-4 font-semibold no-print">ඇතුළත් කළ වේලාව</th>
+            <th class="py-3.5 px-4 font-semibold no-print text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody id="studentTableBody" class="divide-y divide-slate-200">
+          <tr>
+            <td colspan="7" class="py-8 text-center text-slate-400">දත්ත පූරණය වෙමින් පවතී...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Courier Address Labels Layout (For PDF Print) -->
+    <div id="labelsContainer" class="hidden grid-cols-2 gap-4 mt-2"></div>
+  </section>
+
+  <!-- ADMIN LOGIN MODAL -->
+  <div id="loginModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 no-print">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200">
+      <h3 class="text-lg font-bold text-slate-900">Admin පිවිසුම</h3>
+      <p class="text-xs text-slate-500 mt-1">සිසුන්ගේ සියලු විස්තර බැලීමට Admin මුරපදය ඇතුළත් කරන්න.</p>
+      <form onsubmit="handleAdminLogin(event)" class="mt-4 space-y-4">
+        <input type="password" id="adminPassInput" required placeholder="Admin මුරපදය"
+          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+        <p id="loginError" class="hidden text-xs text-rose-600">
+          මුරපදය වැරදියි. කරුණාකර නැවත උත්සාහ කරන්න.
+        </p>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeLoginModal()"
+            class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">
+            අවලංගු කරන්න
+          </button>
+          <button type="submit" id="loginSubmitBtn"
+            class="px-4 py-2 text-xs font-semibold bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition">
+            පිවිසෙන්න
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz4EOsutM82Kn2DU_qDgHAuJFQmBp6zt4x6ThHoJSTDseLPvE8zfSwDKbQR70DJcAI6-g/exec";
+
+    let adminPassword = "";
+    let allStudents = [];
+    let autoRefreshTimer = null;
+
+    function checkSinhalaInput(inputEl, warnId) {
+      const hasLatin = /[a-zA-Z]/.test(inputEl.value);
+      document.getElementById(warnId).classList.toggle("hidden", !hasLatin);
+    }
+
+    function syncWhatsappIfChecked() {
+      const checked = document.getElementById("sameWhatsapp").checked;
+      const phoneVal = document.getElementById("studentPhone").value;
+      const waEl = document.getElementById("studentWhatsapp");
+
+      if (checked) {
+        waEl.value = phoneVal;
+        waEl.readOnly = true;
+        waEl.classList.add("bg-slate-100");
+      } else {
+        waEl.readOnly = false;
+        waEl.classList.remove("bg-slate-100");
+      }
+    }
+
+    async function submitStudentForm(event) {
+      event.preventDefault();
+      const btn = document.getElementById("submitBtn");
+      const name = document.getElementById("studentName").value.trim();
+      const address = document.getElementById("studentAddress").value.trim();
+      const phone = document.getElementById("studentPhone").value.trim();
+      const whatsapp = document.getElementById("studentWhatsapp").value.trim();
+
+      if (!/^07\d{8}$/.test(phone) || !/^07\d{8}$/.test(whatsapp)) {
+        alert("කරුණාකර 07 න් ආරම්භ වන අංක 10ක දුරකථන අංකයක් ඇතුළත් කරන්න.");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "යවමින් පවතී...";
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "submit", name, address, phone, whatsapp })
+        });
+        const data = await res.json();
+        if (data.status !== "success") throw new Error("Submit failed");
+
+        document.getElementById("tuteForm").classList.add("hidden");
+        document.getElementById("successBox").classList.remove("hidden");
+        document.getElementById("submittedSummary").innerHTML = `
+          <div><strong>නම:</strong> ${escapeHtml(name)}</div>
+          <div><strong>ලිපිනය:</strong> <span class="whitespace-pre-line">${escapeHtml(address)}</span></div>
+          <div><strong>දුරකථන අංකය:</strong> ${escapeHtml(phone)}</div>
+          <div><strong>WhatsApp අංකය:</strong> ${escapeHtml(whatsapp)}</div>
+        `;
+      } catch (err) {
+        alert("දත්ත යැවීමේදී දෝෂයක් ඇති විය. අන්තර්ජාල සබඳතාව පරීක්ෂා කර නැවත උත්සාහ කරන්න.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "තොරතුරු ඇතුළත් කරන්න";
+      }
+    }
+
+    function resetStudentForm() {
+      document.getElementById("tuteForm").reset();
+      syncWhatsappIfChecked();
+      document.getElementById("nameWarn").classList.add("hidden");
+      document.getElementById("addrWarn").classList.add("hidden");
+      document.getElementById("tuteForm").classList.remove("hidden");
+      document.getElementById("successBox").classList.add("hidden");
+    }
+
+    function openLoginModal() {
+      document.getElementById("loginModal").classList.remove("hidden");
+      document.getElementById("loginError").classList.add("hidden");
+      document.getElementById("adminPassInput").value = "";
+      document.getElementById("adminPassInput").focus();
+    }
+
+    function closeLoginModal() {
+      document.getElementById("loginModal").classList.add("hidden");
+    }
+
+    async function handleAdminLogin(event) {
+      event.preventDefault();
+      const pass = document.getElementById("adminPassInput").value;
+      const btn = document.getElementById("loginSubmitBtn");
+
+      btn.disabled = true;
+      btn.textContent = "පරීක්ෂා වේ...";
+
+      const isValid = await fetchAdminData(pass);
+
+      btn.disabled = false;
+      btn.textContent = "පිවිසෙන්න";
+
+      if (isValid) {
+        adminPassword = pass;
+        closeLoginModal();
+        document.getElementById("studentView").classList.add("hidden");
+        document.getElementById("adminView").classList.remove("hidden");
+        document.getElementById("openLoginBtn").classList.add("hidden");
+        document.getElementById("logoutBtn").classList.remove("hidden");
+
+        clearInterval(autoRefreshTimer);
+        autoRefreshTimer = setInterval(() => fetchAdminData(), 10000);
+      } else {
+        document.getElementById("loginError").classList.remove("hidden");
+      }
+    }
+
+    function logoutAdmin() {
+      adminPassword = "";
+      allStudents = [];
+      clearInterval(autoRefreshTimer);
+      document.getElementById("adminView").classList.add("hidden");
+      document.getElementById("studentView").classList.remove("hidden");
+      document.getElementById("logoutBtn").classList.add("hidden");
+      document.getElementById("openLoginBtn").classList.remove("hidden");
+    }
+
+    async function fetchAdminData(passOverride = null) {
+      const pass = passOverride || adminPassword;
+      if (!pass) return false;
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "getData", password: pass })
+        });
+        const data = await res.json();
+        if (data.status === "success") {
+          allStudents = data.students.reverse();
+          renderTable();
+          return true;
+        }
+        return false;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    function renderTable() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const filtered = allStudents.filter(item =>
+        item.name.toLowerCase().includes(q) ||
+        item.address.toLowerCase().includes(q) ||
+        item.phone.toLowerCase().includes(q) ||
+        item.whatsapp.toLowerCase().includes(q)
+      );
+
+      document.getElementById("totalCount").textContent = filtered.length;
+      const tbody = document.getElementById("studentTableBody");
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-8 text-center text-slate-400">දැනට සිසුන්ගේ විස්තර හමු නොවීය.</td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((s, idx) => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="py-3.5 px-4 font-medium text-slate-500">${idx + 1}</td>
+          <td class="py-3.5 px-4 font-semibold text-slate-900">${escapeHtml(s.name)}</td>
+          <td class="py-3.5 px-4 text-slate-700 whitespace-pre-line">${escapeHtml(s.address)}</td>
+          <td class="py-3.5 px-4 font-mono text-slate-800">${escapeHtml(s.phone)}</td>
+          <td class="py-3.5 px-4 font-mono text-emerald-700 font-medium">${escapeHtml(s.whatsapp)}</td>
+          <td class="py-3.5 px-4 text-xs text-slate-400 no-print">${escapeHtml(s.timestamp)}</td>
+          <td class="py-3.5 px-4 text-right no-print">
+            <button onclick="deleteStudent('${escapeHtml(s.id)}')"
+              class="text-xs font-medium text-rose-600 hover:underline">
+              මකන්න
+            </button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    async function deleteStudent(id) {
+      if (!confirm("මෙම සිසුවාගේ විස්තර වගුවෙන් මකා දැමීමට අවශ්‍යද?")) return;
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "delete", password: adminPassword, id })
+        });
+        await fetchAdminData();
+      } catch (err) {
+        alert("මකා දැමීමේදී දෝෂයක් ඇති විය.");
+      }
+    }
+
+    function exportExcel() {
+      if (!allStudents.length) {
+        alert("Export කිරීමට දත්ත නොමැත.");
+        return;
+      }
+      const rows = allStudents.map((s, index) => ({
+        "අංකය": index + 1,
+        "සම්පූර්ණ නම": s.name,
+        "ලිපිනය": s.address,
+        "දුරකථන අංකය": s.phone,
+        "WhatsApp අංකය": s.whatsapp,
+        "ඇතුළත් කළ වේලාව": s.timestamp
+      }));
+      const worksheet = XLSX.utils.json_to_sheet(rows);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Tute Delivery");
+      XLSX.writeFile(workbook, "Tute_Delivery_List.xlsx");
+    }
+
+    function printTablePDF() {
+      document.getElementById("tableContainer").classList.remove("hidden");
+      document.getElementById("labelsContainer").classList.add("hidden");
+      document.getElementById("labelsContainer").classList.remove("grid");
+      window.print();
+    }
+
+    function printCourierLabels() {
+      if (!allStudents.length) {
+        alert("Labels මුද්‍රණය කිරීමට දත්ත නොමැත.");
+        return;
+      }
+      const labelsEl = document.getElementById("labelsContainer");
+      labelsEl.innerHTML = allStudents.map((s, idx) => `
+        <div class="border-2 border-slate-800 rounded-xl p-4 text-sm bg-white" style="break-inside: avoid;">
+          <div class="text-xs font-bold text-slate-500 mb-1">TUTE PARCEL #${idx + 1}</div>
+          <div class="font-bold text-base text-slate-900">${escapeHtml(s.name)}</div>
+          <div class="text-slate-800 mt-1 whitespace-pre-line leading-relaxed">${escapeHtml(s.address)}</div>
+          <div class="mt-3 pt-2 border-t border-slate-300 text-xs font-semibold text-slate-900">
+            Tel: ${escapeHtml(s.phone)} &nbsp;|&nbsp; WhatsApp: ${escapeHtml(s.whatsapp)}
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("tableContainer").classList.add("hidden");
+      labelsEl.classList.remove("hidden");
+      labelsEl.classList.add("grid");
+      window.print();
+
+      setTimeout(() => {
+        labelsEl.classList.add("hidden");
+        labelsEl.classList.remove("grid");
+        document.getElementById("tableContainer").classList.remove("hidden");
+      }, 400);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>
